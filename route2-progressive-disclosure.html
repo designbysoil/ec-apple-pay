@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Route 2: Progressive Disclosure - Payment Flow</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f7;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1d1d1f;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #86868b;
+            margin-bottom: 32px;
+        }
+
+        /* Payment Options */
+        .payment-options {
+            margin-bottom: 32px;
+        }
+
+        .payment-tile {
+            border: 2px solid #d2d2d7;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .payment-tile:hover {
+            border-color: #007aff;
+            background: #f5f5f7;
+        }
+
+        .payment-tile.selected {
+            border-color: #007aff;
+            background: #e3f2ff;
+        }
+
+        .payment-tile-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .payment-tile-radio {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .payment-tile-content {
+            flex: 1;
+        }
+
+        .payment-tile-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1d1d1f;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .payment-tile-icon {
+            width: 40px;
+            height: 32px;
+            background: black;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 32px;
+            background: #d2d2d7;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        /* Nested Options (Progressive Disclosure) */
+        .nested-options {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-top: 0;
+        }
+
+        .nested-options.expanded {
+            max-height: 500px;
+            margin-top: 16px;
+        }
+
+        .nested-option {
+            display: flex;
+            align-items: flex-start;
+            padding: 14px;
+            border: 2px solid #d2d2d7;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 12px;
+            background: white;
+        }
+
+        .nested-option:hover {
+            border-color: #007aff;
+            background: #f9f9f9;
+        }
+
+        .nested-option.selected {
+            border-color: #007aff;
+            background: #f0f8ff;
+        }
+
+        .nested-option input[type="radio"] {
+            width: 20px;
+            height: 20px;
+            margin-right: 12px;
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .nested-option-label {
+            flex: 1;
+            font-size: 15px;
+            font-weight: 500;
+            color: #1d1d1f;
+        }
+
+        /* Helper Text for Debit Card */
+        .debit-helper {
+            background: #fff8e6;
+            border: 1px solid #ffcc00;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-top: 12px;
+            font-size: 14px;
+            color: #1d1d1f;
+            line-height: 1.5;
+            display: none;
+        }
+
+        .debit-helper.visible {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .debit-helper strong {
+            color: #007aff;
+        }
+
+
+        /* Primary CTA */
+        .cta-button {
+            background: #007aff;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 18px 32px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .cta-button:hover {
+            background: #0051cc;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 122, 255, 0.4);
+        }
+
+        .cta-button:active {
+            transform: translateY(0);
+        }
+
+        /* Security Badge */
+        .security-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #86868b;
+        }
+
+        .security-badge::before {
+            content: '🔒';
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 640px) {
+            .container {
+                padding: 24px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .payment-tile-title {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Select a payment method</h1>
+        <p class="subtitle">Route 2: Progressive Disclosure Approach</p>
+
+        <div class="payment-options">
+            <!-- Apple Pay Option -->
+            <div class="payment-tile" id="applePayTile">
+                <div class="payment-tile-header">
+                    <input type="radio" name="payment" value="applepay" id="applePayRadio" class="payment-tile-radio">
+                    <div class="payment-tile-content">
+                        <label for="applePayRadio" class="payment-tile-title">
+                            <span class="payment-tile-icon"></span>
+                            Apple Pay
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Nested Card Type Options (Progressive Disclosure) -->
+                <div class="nested-options" id="applePayNested">
+                    <div class="nested-option selected" id="creditCardOption">
+                        <input type="radio" name="applePayCardType" value="credit" id="applePayCredit" checked>
+                        <label class="nested-option-label" for="applePayCredit">Credit Card</label>
+                    </div>
+
+                    <div class="nested-option" id="debitCardOption">
+                        <input type="radio" name="applePayCardType" value="debit" id="applePayDebit">
+                        <label class="nested-option-label" for="applePayDebit">Debit Card</label>
+                    </div>
+
+                    <!-- Conditional Helper for Debit Card -->
+                    <div class="debit-helper" id="debitHelper">
+                        To complete your payment with <strong>Apple Pay</strong> and a debit card, we'll securely redirect you to our payment partner, <strong>QPAY</strong>. You'll confirm your payment there.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Debit Card Option -->
+            <div class="payment-tile" id="debitCardTile">
+                <div class="payment-tile-header">
+                    <input type="radio" name="payment" value="debitcard" id="debitCardRadio" class="payment-tile-radio">
+                    <div class="payment-tile-content">
+                        <label for="debitCardRadio" class="payment-tile-title">
+                            <span class="card-icon"></span>
+                            Debit Card
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Credit Card Option -->
+            <div class="payment-tile" id="creditCardTile">
+                <div class="payment-tile-header">
+                    <input type="radio" name="payment" value="creditcard" id="creditCardRadio" class="payment-tile-radio">
+                    <div class="payment-tile-content">
+                        <label for="creditCardRadio" class="payment-tile-title">
+                            <span class="card-icon"></span>
+                            Credit Card
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Primary CTA Button -->
+        <button class="cta-button" id="ctaButton">Continue</button>
+
+        <div class="security-badge">Secure SSL encrypted payment</div>
+    </div>
+
+    <script>
+        // Elements
+        const applePayTile = document.getElementById('applePayTile');
+        const debitCardTile = document.getElementById('debitCardTile');
+        const creditCardTile = document.getElementById('creditCardTile');
+        const applePayRadio = document.getElementById('applePayRadio');
+        const debitCardRadio = document.getElementById('debitCardRadio');
+        const creditCardRadio = document.getElementById('creditCardRadio');
+        const applePayNested = document.getElementById('applePayNested');
+        const creditCardOption = document.getElementById('creditCardOption');
+        const debitCardOption = document.getElementById('debitCardOption');
+        const applePayCredit = document.getElementById('applePayCredit');
+        const applePayDebit = document.getElementById('applePayDebit');
+        const debitHelper = document.getElementById('debitHelper');
+        const ctaButton = document.getElementById('ctaButton');
+
+        // Update UI based on selections
+        function updateUI() {
+            const isApplePaySelected = applePayRadio.checked;
+            const isDebitCardSelected = debitCardRadio.checked;
+            const isCreditCardSelected = creditCardRadio.checked;
+            const isApplePayDebitSelected = applePayDebit.checked;
+
+            // Reset all tiles
+            applePayTile.classList.remove('selected');
+            debitCardTile.classList.remove('selected');
+            creditCardTile.classList.remove('selected');
+
+            // Update tile selections and CTA
+            if (isApplePaySelected) {
+                applePayTile.classList.add('selected');
+                applePayNested.classList.add('expanded');
+
+                // Update CTA button based on nested selection
+                if (isApplePayDebitSelected) {
+                    ctaButton.textContent = 'Continue to QPAY';
+                    debitHelper.classList.add('visible');
+                } else {
+                    ctaButton.textContent = 'Pay with Apple Pay';
+                    debitHelper.classList.remove('visible');
+                }
+            } else {
+                applePayNested.classList.remove('expanded');
+                debitHelper.classList.remove('visible');
+
+                if (isDebitCardSelected) {
+                    debitCardTile.classList.add('selected');
+                    ctaButton.textContent = 'Continue to Payment Gateway';
+                } else if (isCreditCardSelected) {
+                    creditCardTile.classList.add('selected');
+                    ctaButton.textContent = 'Continue to Payment Gateway';
+                }
+            }
+
+            // Update nested option styles
+            if (isApplePayDebitSelected) {
+                debitCardOption.classList.add('selected');
+                creditCardOption.classList.remove('selected');
+            } else {
+                creditCardOption.classList.add('selected');
+                debitCardOption.classList.remove('selected');
+            }
+        }
+
+        // Event listeners for payment method selection
+        applePayRadio.addEventListener('change', updateUI);
+        debitCardRadio.addEventListener('change', updateUI);
+        creditCardRadio.addEventListener('change', updateUI);
+
+        // Event listeners for nested card type selection
+        applePayCredit.addEventListener('change', updateUI);
+        applePayDebit.addEventListener('change', updateUI);
+
+        // Make tiles clickable
+        applePayTile.addEventListener('click', (e) => {
+            if (e.target.type !== 'radio' && e.target.tagName !== 'LABEL') {
+                applePayRadio.checked = true;
+                updateUI();
+            }
+        });
+
+        debitCardTile.addEventListener('click', (e) => {
+            if (e.target.type !== 'radio' && e.target.tagName !== 'LABEL') {
+                debitCardRadio.checked = true;
+                updateUI();
+            }
+        });
+
+        creditCardTile.addEventListener('click', (e) => {
+            if (e.target.type !== 'radio' && e.target.tagName !== 'LABEL') {
+                creditCardRadio.checked = true;
+                updateUI();
+            }
+        });
+
+        // Make nested options clickable
+        creditCardOption.addEventListener('click', () => {
+            applePayCredit.checked = true;
+            updateUI();
+        });
+
+        debitCardOption.addEventListener('click', () => {
+            applePayDebit.checked = true;
+            updateUI();
+        });
+
+        // CTA button click
+        ctaButton.addEventListener('click', () => {
+            if (applePayRadio.checked) {
+                if (applePayDebit.checked) {
+                    alert('Redirecting to QPAY secure payment portal...');
+                } else {
+                    alert('Initiating Apple Pay authentication for credit card...');
+                }
+            } else if (debitCardRadio.checked) {
+                alert('Redirecting to payment gateway for debit card...');
+            } else if (creditCardRadio.checked) {
+                alert('Redirecting to payment gateway for credit card...');
+            }
+        });
+
+        // Initialize with Apple Pay selected by default
+        applePayRadio.checked = true;
+        applePayCredit.checked = true;
+        updateUI();
+    </script>
+</body>
+</html>

@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Route 1: Explicit Separation - Payment Flow</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f7;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 2px 16px rgba(0, 0, 0, 0.08);
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1d1d1f;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #86868b;
+            margin-bottom: 32px;
+        }
+
+        .section-heading {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1d1d1f;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-heading .badge {
+            background: #007aff;
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 12px;
+            text-transform: uppercase;
+        }
+
+        /* Express Checkout Section */
+        .express-checkout {
+            background: #f5f5f7;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .express-checkout:hover {
+            border-color: #007aff;
+        }
+
+        .apple-pay-button {
+            background: black;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 16px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            margin-top: 12px;
+        }
+
+        .apple-pay-button:hover:not(:disabled) {
+            background: #1d1d1f;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .apple-pay-button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .apple-pay-button::before {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 3px;
+        }
+
+        .helper-text {
+            font-size: 13px;
+            color: #86868b;
+            margin-top: 8px;
+        }
+
+        /* Pay by Card Section */
+        .pay-by-card {
+            border-radius: 12px;
+            padding: 20px;
+            background: white;
+            border: 2px solid #d2d2d7;
+            margin-bottom: 24px;
+        }
+
+        .card-type-options {
+            margin-top: 16px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: flex-start;
+            padding: 16px;
+            border: 2px solid #d2d2d7;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 12px;
+            position: relative;
+        }
+
+        .radio-option:hover {
+            border-color: #007aff;
+            background: #f5f5f7;
+        }
+
+        .radio-option.selected {
+            border-color: #007aff;
+            background: #e3f2ff;
+        }
+
+        .radio-option input[type="radio"] {
+            width: 20px;
+            height: 20px;
+            margin-right: 12px;
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .radio-label {
+            flex: 1;
+        }
+
+        .radio-label-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1d1d1f;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-icon {
+            width: 32px;
+            height: 24px;
+            background: #d2d2d7;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        /* Debit Card Helper (conditional) */
+        .debit-helper {
+            background: #fff8e6;
+            border: 1px solid #ffcc00;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-top: 12px;
+            font-size: 14px;
+            color: #1d1d1f;
+            line-height: 1.5;
+            display: none;
+        }
+
+        .debit-helper.visible {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .debit-helper strong {
+            color: #007aff;
+        }
+
+        /* Primary CTA */
+        .cta-button {
+            background: #007aff;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 18px 32px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s ease;
+            margin-top: 8px;
+        }
+
+        .cta-button:hover {
+            background: #0051cc;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 122, 255, 0.4);
+        }
+
+        .cta-button:active {
+            transform: translateY(0);
+        }
+
+        /* Security Badge */
+        .security-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #86868b;
+        }
+
+        .security-badge::before {
+            content: '🔒';
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 640px) {
+            .container {
+                padding: 24px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .section-heading {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Select a payment method</h1>
+        <p class="subtitle">Route 1: Explicit Separation Approach</p>
+
+        <!-- Express Checkout Section -->
+        <div class="express-checkout">
+            <div class="section-heading">
+                <span>Express Checkout</span>
+                <span class="badge">Fastest</span>
+            </div>
+            <button id="applePayBtn" class="apple-pay-button">
+                Pay with Apple Pay
+            </button>
+            <div class="helper-text">For all major credit cards.</div>
+        </div>
+
+        <!-- Pay by Card Section -->
+        <div class="pay-by-card">
+            <div class="section-heading">Pay by Card</div>
+
+            <div class="card-type-options">
+                <!-- Credit Card Option -->
+                <div class="radio-option selected" id="creditCardOption">
+                    <input type="radio" name="cardType" value="credit" id="creditCard" checked>
+                    <label class="radio-label" for="creditCard">
+                        <div class="radio-label-title">
+                            <span class="card-icon"></span>
+                            Credit Card
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Debit Card Option -->
+                <div class="radio-option" id="debitCardOption">
+                    <input type="radio" name="cardType" value="debit" id="debitCard">
+                    <label class="radio-label" for="debitCard">
+                        <div class="radio-label-title">
+                            <span class="card-icon"></span>
+                            Debit Card
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Conditional Helper for Debit Card -->
+                <div class="debit-helper" id="debitHelper">
+                    To use <strong>Apple Pay</strong> with your debit card, continue to our secure partner portal (QPAY).
+                    You will be able to select Apple Pay on the next screen.
+                </div>
+            </div>
+        </div>
+
+        <!-- Primary CTA Button -->
+        <button class="cta-button" id="ctaButton">Pay $99.00</button>
+
+        <div class="security-badge">Secure SSL encrypted payment</div>
+    </div>
+
+    <script>
+        // Elements
+        const applePayBtn = document.getElementById('applePayBtn');
+        const creditCardOption = document.getElementById('creditCardOption');
+        const debitCardOption = document.getElementById('debitCardOption');
+        const creditCardRadio = document.getElementById('creditCard');
+        const debitCardRadio = document.getElementById('debitCard');
+        const debitHelper = document.getElementById('debitHelper');
+        const ctaButton = document.getElementById('ctaButton');
+
+        // Helper function to update UI based on selection
+        function updateUI() {
+            const isDebitSelected = debitCardRadio.checked;
+
+            // Update Apple Pay button state
+            if (isDebitSelected) {
+                applePayBtn.disabled = true;
+                debitHelper.classList.add('visible');
+                ctaButton.textContent = 'Continue to Secure Payment';
+            } else {
+                applePayBtn.disabled = false;
+                debitHelper.classList.remove('visible');
+                ctaButton.textContent = 'Pay $99.00';
+            }
+
+            // Update radio option styles
+            if (isDebitSelected) {
+                debitCardOption.classList.add('selected');
+                creditCardOption.classList.remove('selected');
+            } else {
+                creditCardOption.classList.add('selected');
+                debitCardOption.classList.remove('selected');
+            }
+        }
+
+        // Event listeners for radio buttons
+        creditCardRadio.addEventListener('change', updateUI);
+        debitCardRadio.addEventListener('change', updateUI);
+
+        // Make entire card clickable
+        creditCardOption.addEventListener('click', () => {
+            creditCardRadio.checked = true;
+            updateUI();
+        });
+
+        debitCardOption.addEventListener('click', () => {
+            debitCardRadio.checked = true;
+            updateUI();
+        });
+
+        // Apple Pay button click
+        applePayBtn.addEventListener('click', () => {
+            if (!applePayBtn.disabled) {
+                alert('Initiating Apple Pay authentication for credit card...');
+            }
+        });
+
+        // CTA button click
+        ctaButton.addEventListener('click', () => {
+            if (debitCardRadio.checked) {
+                alert('Redirecting to QPAY secure payment portal...');
+            } else {
+                alert('Processing credit card payment...');
+            }
+        });
+
+        // Initialize
+        updateUI();
+    </script>
+</body>
+</html>
